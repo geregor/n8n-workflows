@@ -1,0 +1,76 @@
+{
+  "name": "Парсинг сайта по расписанию в Google Таблицу",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "d4e5f6a7-0001-4000-8000-000000000001",
+      "name": "Каждые 6 часов",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://quotes.toscrape.com/",
+        "options": {}
+      },
+      "id": "d4e5f6a7-0002-4000-8000-000000000002",
+      "name": "Загрузить страницу",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Извлечь данные из HTML (пример — упрощённый парсинг цитат).\n// В реальном проекте используйте cheerio или HTML-парсер.\nconst html = $input.first().json.data || $input.first().json.body || '';\nconst results = [];\n// Пример: найти все блоки цитат регуляркой (упрощённо).\nconst re = /<span class=\"text\"[^>]*>(.*?)<\\/span>[\\s\\S]*?<small class=\"author\"[^>]*>(.*?)<\\/small>/g;\nlet m;\nwhile ((m = re.exec(html)) !== null && results.length < 20) {\n  results.push({ json: { text: m[1], author: m[2] } });\n}\nreturn results.length ? results : [{ json: { text: 'нет данных', author: '' } }];"
+      },
+      "id": "d4e5f6a7-0003-4000-8000-000000000003",
+      "name": "Распарсить",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "value": "YOUR_SPREADSHEET_ID", "mode": "name" },
+        "sheetName": { "__rl": true, "value": "Лист1", "mode": "name" },
+        "columns": {
+          "mappingMode": "autoMap",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "d4e5f6a7-0004-4000-8000-000000000004",
+      "name": "Записать в таблицу",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [660, 0]
+    }
+  ],
+  "connections": {
+    "Каждые 6 часов": {
+      "main": [[{ "node": "Загрузить страницу", "type": "main", "index": 0 }]]
+    },
+    "Загрузить страницу": {
+      "main": [[{ "node": "Распарсить", "type": "main", "index": 0 }]]
+    },
+    "Распарсить": {
+      "main": [[{ "node": "Записать в таблицу", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "d4e5f6a7-0000-4000-8000-000000000000",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}

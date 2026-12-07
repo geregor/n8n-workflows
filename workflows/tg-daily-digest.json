@@ -1,0 +1,72 @@
+{
+  "name": "TG-уведомления по расписанию",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Каждый день в 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=55.75&longitude=37.62&current_weather=true",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Получить данные",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Сформировать текст уведомления из полученных данных.\nconst data = $input.first().json;\nconst temp = data && data.current_weather ? data.current_weather.temperature : 'н/д';\nconst wind = data && data.current_weather ? data.current_weather.windspeed : 'н/д';\nreturn [{ json: { message: `Доброе утро! Сегодня температура: ${temp}°C, ветер: ${wind} м/с.` } }];"
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Сформировать текст",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Отправить в Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [660, 0]
+    }
+  ],
+  "connections": {
+    "Каждый день в 9:00": {
+      "main": [[{ "node": "Получить данные", "type": "main", "index": 0 }]]
+    },
+    "Получить данные": {
+      "main": [[{ "node": "Сформировать текст", "type": "main", "index": 0 }]]
+    },
+    "Сформировать текст": {
+      "main": [[{ "node": "Отправить в Telegram", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "a1b2c3d4-0000-4000-8000-000000000000",
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": []
+}
